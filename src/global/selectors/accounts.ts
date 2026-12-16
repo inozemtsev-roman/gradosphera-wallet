@@ -230,26 +230,30 @@ export function selectHasPqKeysRegistered(global: GlobalState): {
     slhHash: string;
   };
 } {
-  const account = selectCurrentAccount(global);
-  const tonAddress = account?.addressByChain.ton;
-  if (!tonAddress) return { hasPqKeys: false };
+  try {
+    const account = selectCurrentAccount(global);
+    const tonAddress = account?.addressByChain?.ton;
+    if (!tonAddress) return { hasPqKeys: false };
 
-  const activities = global.state.activities?.byId;
-  if (!activities) return { hasPqKeys: false };
+    const activities = global.state?.activities?.byId;
+    if (!activities) return { hasPqKeys: false };
 
-  for (const activity of Object.values(activities)) {
-    if (
-      activity.kind === 'transaction'
-      && activity.type === 'postQuantumRegistration'
-      && (activity.fromAddress === tonAddress || activity.toAddress === tonAddress)
-      && activity.reserveKeyRegistration
-    ) {
-      return {
-        hasPqKeys: true,
-        registration: activity.reserveKeyRegistration,
-      };
+    for (const activity of Object.values(activities)) {
+      if (
+        activity?.kind === 'transaction'
+        && activity?.type === 'postQuantumRegistration'
+        && (activity.fromAddress === tonAddress || activity.toAddress === tonAddress)
+        && activity.reserveKeyRegistration
+      ) {
+        return {
+          hasPqKeys: true,
+          registration: activity.reserveKeyRegistration,
+        };
+      }
     }
-  }
 
-  return { hasPqKeys: false };
+    return { hasPqKeys: false };
+  } catch {
+    return { hasPqKeys: false };
+  }
 }
