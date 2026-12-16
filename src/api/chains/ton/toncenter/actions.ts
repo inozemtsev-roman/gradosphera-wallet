@@ -352,9 +352,17 @@ function parseCallContract(action: CallContractAction, options: ParseOptions): A
     value,
     parsedOpCode: opCode.toString(16),
     expectedOpCode: RSVK_V2_OPCODE.toString(16),
-    isSelfTransfer: source === destination && source === options.walletAddress,
+    fromAddress: common.fromAddress,
+    toAddress: common.toAddress,
+    walletAddress,
+    normalizedAddress: common.normalizedAddress,
+    isSelfTransfer: common.fromAddress === common.toAddress && common.toAddress === walletAddress,
+    isIncoming: common.isIncoming,
   }));
   const shouldHide = !common.isIncoming && [OpCode.OurFee, TeleitemOpCode.Ok].includes(opCode);
+
+  // Detect self-transfer (wallet → wallet) by comparing addresses
+  const isSelfTransfer = common.fromAddress === common.toAddress;
 
   let type: ApiTransactionType | undefined;
   if (EXCESS_OP_CODES.includes(opCode)) {
@@ -366,11 +374,11 @@ function parseCallContract(action: CallContractAction, options: ParseOptions): A
     type = 'unstakeRequest';
   } else if (opCode === RSVK_V2_OPCODE) {
     type = 'postQuantumRegistration';
-  } else if (common.toAddress !== walletAddress) {
-    type = 'callContract';
-  } else if (common.toAddress === walletAddress && Number.isNaN(opCode)) {
+  } else if (isSelfTransfer && Number.isNaN(opCode)) {
     // Self-transfer with no opcode — likely a PQ key registration when backend omits opcode
     type = 'postQuantumRegistration';
+  } else if (common.toAddress !== walletAddress) {
+    type = 'callContract';
   }
 
   return {
