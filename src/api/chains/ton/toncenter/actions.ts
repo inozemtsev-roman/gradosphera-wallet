@@ -344,24 +344,9 @@ function parseCallContract(action: CallContractAction, options: ParseOptions): A
 
   const common = parseCommonFields(action, options, source, destination, value);
   const opCode = details.opcode ? parseInt(details.opcode, 16) : NaN;
-  // Diagnostic logging for PQ key registration debugging
-  console.log('[PQ Debug] call_contract action:', JSON.stringify({
-    opcode: details.opcode,
-    source,
-    destination,
-    value,
-    parsedOpCode: opCode.toString(16),
-    expectedOpCode: RSVK_V2_OPCODE.toString(16),
-    fromAddress: common.fromAddress,
-    toAddress: common.toAddress,
-    walletAddress,
-    normalizedAddress: common.normalizedAddress,
-    isSelfTransfer: common.fromAddress === common.toAddress && common.toAddress === walletAddress,
-    isIncoming: common.isIncoming,
-  }));
   const shouldHide = !common.isIncoming && [OpCode.OurFee, TeleitemOpCode.Ok].includes(opCode);
 
-  // Detect self-transfer (wallet → wallet) by comparing addresses
+  // Detect self-transfer (wallet → wallet) for PQ key registration fallback
   const isSelfTransfer = common.fromAddress === common.toAddress;
 
   let type: ApiTransactionType | undefined;

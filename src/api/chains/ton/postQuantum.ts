@@ -2,26 +2,24 @@ import { Cell, beginCell, Address } from '@ton/core';
 
 import { sha512_sync, mnemonicToMlDsa44Seed, mnemonicToSlhDsaSha2_192sSeed } from '@ton/crypto';
 
-// RSVK v2 opcodes (ASCII "RSVK")
+// RSVK v2 opcodes (ASCII "RSVK") — per Tonnet/Tonnet-Browser specification
 const RSVK_V2_OPCODE = 0x5253564b;
-
-// Post-quantum algorithm tags (to be verified against TONresistor/Tonnet-Browser#147)
-// ML-DSA-44 tag: 48 bits (6 bytes)
-const ML_DSA_44_TAG = Buffer.from([0x00, 0x00, 0x00, 0x00, 0x00, 0x00]);
-// SLH-DSA-SHA2-192s tag: 8 bits (1 byte)
-const SLH_DSA_TAG = 0x01;
+const FORMAT_VERSION = 2;
+const MAINNET_GLOBAL_ID = -239;
+const ML_DSA_TAG = 1;
+const SLH_DSA_TAG = 2;
 
 // Bit sizes
 const OPCODE_BITS = 32;
-const ML_DSA_44_TAG_BITS = 48;
-const ADDRESS_BITS = 266; // MsgAddressInt: 2 (anycast) + 8 (workchain) + 256 (hash)
+const FORMAT_VERSION_BITS = 8;
+const GLOBAL_ID_BITS = 32;
 const SHA512_BITS = 512;
-const SLH_DSA_TAG_BITS = 8;
+const TAG_BITS = 8;
 
-// Total root cell: 32 + 48 + 266 + 512 = 858 bits + 1 ref
-const ROOT_CELL_BITS = OPCODE_BITS + ML_DSA_44_TAG_BITS + ADDRESS_BITS + SHA512_BITS;
-// Total ref cell: 8 + 512 = 520 bits + 0 refs
-const REF_CELL_BITS = SLH_DSA_TAG_BITS + SHA512_BITS;
+// Root cell: 32 + 8 + 32 + 267 + 8 + 512 = 859 bits + 1 ref
+const ROOT_CELL_BITS = OPCODE_BITS + FORMAT_VERSION_BITS + GLOBAL_ID_BITS + 267 + TAG_BITS + SHA512_BITS;
+// Ref cell: 8 + 512 = 520 bits + 0 refs
+const REF_CELL_BITS = TAG_BITS + SHA512_BITS;
 
 /**
  * Derive post-quantum key hashes from a mnemonic phrase.
@@ -67,12 +65,14 @@ export async function derivePostQuantumKeyHashes(
  *
  * Root cell structure (859 bits + 1 ref):
  *   - opcode (32 bits): 0x5253564b ("RSVK")
- *   - ML-DSA-44 tag (48 bits): 6 bytes
- *   - wallet address (266 bits): MsgAddressInt
+ *   - format_version (8 bits): 2
+ *   - global_id (32 bits): -239 (signed, mainnet)
+ *   - wallet_address (267 bits): internal tag + anycast + workchain + hash
+ *   - ml_dsa_tag (8 bits): 1
  *   - SHA-512 ML-DSA-44 hash (512 bits): 64 bytes
  *
  * Ref cell structure (520 bits + 0 refs):
- *   - SLH-DSA-SHA2-192s tag (8 bits): 1 byte
+ *   - slh_dsa_tag (8 bits): 2
  *   - SHA-512 SLH-DSA hash (512 bits): 64 bytes
  */
 export function buildReserveKeysV2Cell(
@@ -80,11 +80,9 @@ export function buildReserveKeysV2Cell(
   mlDsa44Hash: Buffer,
   slhDsaHash: Buffer,
 ): Cell {
-  // Build ref cell first (520 bits, no refs) using builder API
+  // Build ref cell first (520 bits, no refs)
   const refCell = beginCell()
-    // SLH-DSA tag (8 bits = 1 byte)
-    .storeUint(SLH_DSA_TAG, SLH_DSA_TAG_BITS)
-    // SHA-512 SLH-DSA hash (512 bits = 64 bytes)
+    .storeUint(SLH_DSA_TAG, TAG_BITS)
     .storeBuffer(slhDsaHash)
     .endCell();
 
@@ -97,15 +95,12 @@ export function buildReserveKeysV2Cell(
 
   // Build root cell (859 bits + 1 ref)
   const rootCell = beginCell()
-    // Opcode (32 bits)
     .storeUint(RSVK_V2_OPCODE, OPCODE_BITS)
-    // ML-DSA-44 tag (48 bits = 6 bytes)
-    .storeBuffer(ML_DSA_44_TAG)
-    // Wallet address (267 bits)
-    .storeWritable(addressToBitsCell(walletAddress))
-    // SHA-512 ML-DSA-44 hash (512 bits = 64 bytes)
+    .storeUint(FORMAT_VERSION, FORMAT_VERSION_BITS)
+    .storeInt(MAINNET_GLOBAL_ID, GLOBAL_ID_BITS)
+    .storeAddress(Address.parse(walletAddress)) // 267 bits: internal tag + anycast + workchain + hash
+    .storeUint(ML_DSA_TAG, TAG_BITS)
     .storeBuffer(mlDsa44Hash)
-    // Add reference to the ref cell
     .storeRef(refCell)
     .endCell();
 
@@ -116,32 +111,5 @@ export function buildReserveKeysV2Cell(
     );
   }
 
-  // Diagnostic logging for PQ key registration debugging
-  console.log('[PQ Debug] Built RSVK v2 cell:', rootCell.toBoc().toString('base64'));
-  console.log('[PQ Debug] Root cell bits:', rootCell.bits.length, 'refs:', rootCell.refs.length);
-
   return rootCell;
-}
-
-/**
- * Convert a TON Address string to its MsgAddressInt bit representation (266 bits).
- * MsgAddressInt format:
- *   - 2 bits: anycast info (0)
- *   - 8 bits: workchain id (0 for regular accounts)
- *   - 256 bits: address hash (32 bytes)
- * Total: 266 bits
- */
-function addressToBitsCell(addressStr: string): (builder: any) => void {
-  return (builder: any) => {
-    // Parse the friendly address to get the raw hash
-    // Address.parseFriendly returns { address: Address, isBounceable: boolean }
-    // The Address object has a hash property (Uint8Array) which is exactly what we need
-    const parsed = Address.parseFriendly(addressStr);
-    const addressBytes = Buffer.from(parsed.address.hash);
-
-    // Write individual fields using the builder's store methods
-    builder.storeUint(0, 2); // anycast info (2 bits, value 0)
-    builder.storeInt(0, 8); // workchain (8 bits, value 0 for basechain)
-    builder.storeBuffer(addressBytes, 32); // 256-bit address hash (32 bytes)
-  };
 }
