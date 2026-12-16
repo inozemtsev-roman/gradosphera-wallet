@@ -116,6 +116,10 @@ export function buildReserveKeysV2Cell(
     );
   }
 
+  // Diagnostic logging for PQ key registration debugging
+  console.log('[PQ Debug] Built RSVK v2 cell:', rootCell.toBoc().toString('base64'));
+  console.log('[PQ Debug] Root cell bits:', rootCell.bits.length, 'refs:', rootCell.refs.length);
+
   return rootCell;
 }
 
