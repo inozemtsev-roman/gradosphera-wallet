@@ -163,7 +163,7 @@ export type NftTransferAction = BaseAction & {
 export type CallContractAction = BaseAction & {
   type: 'call_contract';
   details: {
-    opcode: string;
+    opcode?: string;
     source: string;
     destination: string;
     value: string;

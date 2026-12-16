@@ -343,13 +343,17 @@ function parseCallContract(action: CallContractAction, options: ParseOptions): A
   const { details, details: { source, destination, value } } = action;
 
   const common = parseCommonFields(action, options, source, destination, value);
-  const opCode = parseInt(details.opcode, 16);
+  const opCode = details.opcode ? parseInt(details.opcode, 16) : NaN;
   // Diagnostic logging for PQ key registration debugging
-  if (details.opcode) {
-    console.log('[PQ Debug] call_contract action opcode:', details.opcode, 'parsed:', opCode.toString(16), 'expected:', RSVK_V2_OPCODE.toString(16));
-  } else {
-    console.log('[PQ Debug] call_contract action has NO opcode field');
-  }
+  console.log('[PQ Debug] call_contract action:', JSON.stringify({
+    opcode: details.opcode,
+    source,
+    destination,
+    value,
+    parsedOpCode: opCode.toString(16),
+    expectedOpCode: RSVK_V2_OPCODE.toString(16),
+    isSelfTransfer: source === destination && source === options.walletAddress,
+  }));
   const shouldHide = !common.isIncoming && [OpCode.OurFee, TeleitemOpCode.Ok].includes(opCode);
 
   let type: ApiTransactionType | undefined;
@@ -364,6 +368,9 @@ function parseCallContract(action: CallContractAction, options: ParseOptions): A
     type = 'postQuantumRegistration';
   } else if (common.toAddress !== walletAddress) {
     type = 'callContract';
+  } else if (common.toAddress === walletAddress && Number.isNaN(opCode)) {
+    // Self-transfer with no opcode — likely a PQ key registration when backend omits opcode
+    type = 'postQuantumRegistration';
   }
 
   return {
