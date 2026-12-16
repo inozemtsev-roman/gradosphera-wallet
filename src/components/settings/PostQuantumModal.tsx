@@ -28,12 +28,19 @@ export enum PQ_STEPS {
   generating = 0,
   confirm,
   success,
+  viewInfo,
 }
 
 interface OwnProps {
   isOpen: boolean;
   onClose: VoidFunction;
   isInsideModal?: boolean;
+  registrationData?: {
+    wallet: string;
+    networkGlobalId: number;
+    mlHash: string;
+    slhHash: string;
+  };
 }
 
 interface StateProps {
@@ -64,6 +71,7 @@ function PostQuantumModal({
   onClose,
   currentAccountId,
   canRegisterPostQuantumKeys,
+  registrationData,
 }: OwnProps & StateProps) {
   const { showNotification } = getActions();
 
@@ -135,6 +143,18 @@ function PostQuantumModal({
     preparedDataRef.current = null;
     passwordRef.current = '';
 
+    // If registration data is provided, show viewInfo step immediately
+    if (registrationData) {
+      setData((prev: ModalData) => ({
+        ...prev,
+        mlDsa44HashHex: registrationData.mlHash,
+        slhDsaHashHex: registrationData.slhHash,
+      }));
+      setCurrentStep(PQ_STEPS.viewInfo);
+      setIsGenerating(false);
+      return;
+    }
+
     let cancelled = false;
 
     // Check for in-memory password
@@ -163,7 +183,7 @@ function PostQuantumModal({
     return () => {
       cancelled = true;
     };
-  }, [isOpen, currentAccountId, prepareKeys]);
+  }, [isOpen, currentAccountId, prepareKeys, registrationData]);
 
   const handleConfirm = useLastCallback(async () => {
     setIsGenerating(true);
@@ -225,6 +245,8 @@ function PostQuantumModal({
         return renderConfirmStep();
       case PQ_STEPS.success:
         return renderSuccessStep();
+      case PQ_STEPS.viewInfo:
+        return renderViewInfoStep();
       default:
         return undefined;
     }
@@ -408,6 +430,77 @@ function PostQuantumModal({
         <p className={styles.successText}>
           {lang('Post-Quantum Modal:success')}
         </p>
+        <div className={buildClassName(modalStyles.buttons, styles.buttons)}>
+          <Button
+            isPrimary
+            className={modalStyles.button}
+            onClick={handleClose}
+          >
+            {lang('Close')}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  function renderViewInfoStep(): TeactNode {
+    const { mlDsa44HashHex, slhDsaHashHex } = data;
+
+    return (
+      <div className={buildClassName(modalStyles.transitionContent, styles.stepContent)}>
+        <div className={styles.header}>
+          <Button
+            isRound
+            className={modalStyles.closeButton}
+            ariaLabel={lang('Close')}
+            onClick={handleClose}
+          >
+            <i className={buildClassName(modalStyles.closeIcon, 'icon-close')} aria-hidden />
+          </Button>
+          <span className={styles.title}>{lang('Post-Quantum Keys')}</span>
+        </div>
+        <AnimatedIconWithPreview
+          tgsUrl={ANIMATED_STICKERS_PATHS.yeee}
+          previewUrl={ANIMATED_STICKERS_PATHS.yeeePreview}
+          play
+          size={ANIMATED_STICKER_BIG_SIZE_PX}
+          nonInteractive
+          noLoop={false}
+          className={styles.sticker}
+        />
+        <p className={styles.successText}>
+          {lang('Post-Quantum Modal:success')}
+        </p>
+        <div className={styles.hashSection}>
+          <div className={styles.hashBlock}>
+            <div className={styles.hashLabel}>{lang('Post-Quantum Modal:mlDsa44Hash')}</div>
+            <div className={styles.hashValueContainer}>
+              <code className={styles.hashValue}>{mlDsa44HashHex}</code>
+              <button
+                type="button"
+                className={styles.copyButton}
+                onClick={() => handleCopyHash(mlDsa44HashHex, lang('Post-Quantum Modal:copyHash'))}
+                aria-label={lang('Post-Quantum Modal:copyHash')}
+              >
+                <i className="icon-copy" aria-hidden />
+              </button>
+            </div>
+          </div>
+          <div className={styles.hashBlock}>
+            <div className={styles.hashLabel}>{lang('Post-Quantum Modal:slhDsaHash')}</div>
+            <div className={styles.hashValueContainer}>
+              <code className={styles.hashValue}>{slhDsaHashHex}</code>
+              <button
+                type="button"
+                className={styles.copyButton}
+                onClick={() => handleCopyHash(slhDsaHashHex, lang('Post-Quantum Modal:copyHash'))}
+                aria-label={lang('Post-Quantum Modal:copyHash')}
+              >
+                <i className="icon-copy" aria-hidden />
+              </button>
+            </div>
+          </div>
+        </div>
         <div className={buildClassName(modalStyles.buttons, styles.buttons)}>
           <Button
             isPrimary

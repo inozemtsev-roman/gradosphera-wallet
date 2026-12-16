@@ -26,6 +26,7 @@ import {
 import {
   selectCurrentAccountState,
   selectCurrentAccountTokens,
+  selectHasPqKeysRegistered,
   selectIsCurrentAccountViewMode,
   selectIsPasswordPresent,
   selectNetworkAccounts,
@@ -128,6 +129,13 @@ type StateProps = {
   arePushNotificationsAvailable?: boolean;
   isNftBuyingDisabled?: boolean;
   isViewMode: boolean;
+  hasPqKeysRegistered: boolean;
+  pqRegistrationData?: {
+    wallet: string;
+    networkGlobalId: number;
+    mlHash: string;
+    slhHash: string;
+  };
 };
 
 const AMOUNT_OF_CLICKS_FOR_DEVELOPERS_MODE = 5;
@@ -160,6 +168,8 @@ function Settings({
   arePushNotificationsAvailable,
   isNftBuyingDisabled,
   isViewMode,
+  hasPqKeysRegistered,
+  pqRegistrationData,
 }: OwnProps & StateProps) {
   const {
     setSettingsState,
@@ -586,8 +596,14 @@ function Settings({
               </div>
               {!isViewMode && (
                 <div className={styles.item} onClick={handleOpenPostQuantumModal}>
-                  <img className={styles.menuIcon} src={aboutImg} alt={lang('Create Post-Quantum Keys')} />
-                  {lang('Create Post-Quantum Keys')}
+                  {hasPqKeysRegistered ? (
+                    <i className={buildClassName(styles.pqCheckIcon, 'icon-check')} aria-hidden />
+                  ) : (
+                    <img className={styles.menuIcon} src={aboutImg} alt={lang('Create Post-Quantum Keys')} />
+                  )}
+                  {hasPqKeysRegistered
+                    ? lang('Post-Quantum Keys Registered')
+                    : lang('Create Post-Quantum Keys')}
 
                   <i className={buildClassName(styles.iconChevronRight, 'icon-chevron-right')} aria-hidden />
                 </div>
@@ -858,6 +874,7 @@ function Settings({
         isOpen={isPostQuantumModalOpen}
         onClose={handleClosePostQuantumModal}
         isInsideModal={isInsideModal}
+        registrationData={pqRegistrationData}
       />
     </div>
   );
@@ -872,6 +889,8 @@ export default memo(withGlobal<OwnProps>((global): StateProps => {
   const versions = versionsById?.[global.currentAccountId!];
   const { dapps = MEMO_EMPTY_ARRAY } = selectCurrentAccountState(global) || {};
   const { hardwareWallets } = global.hardware;
+
+  const { hasPqKeys: hasPqKeysRegistered, registration: pqRegistrationData } = selectHasPqKeysRegistered(global);
 
   return {
     settings: global.settings,
@@ -888,6 +907,8 @@ export default memo(withGlobal<OwnProps>((global): StateProps => {
     isNftBuyingDisabled,
     arePushNotificationsAvailable: global.pushNotifications.isAvailable,
     isViewMode: selectIsCurrentAccountViewMode(global),
+    hasPqKeysRegistered,
+    pqRegistrationData,
   };
 })(Settings));
 
