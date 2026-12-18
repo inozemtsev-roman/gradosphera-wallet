@@ -24,7 +24,6 @@ import { callActionInMain, callActionInNative } from '../../../util/multitab';
 import { initializeSounds } from '../../../util/notificationSound';
 import switchAnimationLevel from '../../../util/switchAnimationLevel';
 import switchTheme, { setStatusBarStyle } from '../../../util/switchTheme';
-import { initTelegramWithGlobal } from '../../../util/telegram';
 import {
   getIsMobileTelegramApp,
   IS_ANDROID,
@@ -114,13 +113,9 @@ addActionHandler('afterInit', (global) => {
 
   if (IS_CAPACITOR) {
     void initCapacitorWithGlobal(authConfig);
-  } else {
-    if (IS_TELEGRAM_APP) {
-      initTelegramWithGlobal(global);
-    }
-
-    document.addEventListener('click', initializeSounds, { once: true });
   }
+
+  document.addEventListener('click', initializeSounds, { once: true });
 });
 
 addActionHandler('afterSignIn', (global, actions) => {

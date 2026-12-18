@@ -1,7 +1,7 @@
 import type { Telegram, WebApp } from '@twa-dev/types';
 import { getActions } from '../../global';
 
-import type { GlobalState, LangCode } from '../../global/types';
+import type { GlobalState } from '../../global/types';
 
 import { logDebugError } from '../logs';
 import { getIsMobileTelegramApp } from '../windowEnvironment';
@@ -49,23 +49,7 @@ export function initTelegramApp() {
   webApp.ready();
 }
 
-export function getTelegramLanguage(): LangCode | undefined {
-  const langCode = window.Telegram?.WebApp?.initDataUnsafe?.user?.language_code;
-  if (langCode === 'en') {
-    return 'en';
-  }
-  if (langCode === 'ru') {
-    return 'ru';
-  }
-  return undefined;
-}
-
 export function initTelegramWithGlobal(global: GlobalState) {
-  const telegramLang = getTelegramLanguage();
-  if (telegramLang && telegramLang !== global.settings.langCode) {
-    getActions().changeLanguage({ langCode: telegramLang });
-  }
-
   if (global.isFullscreen) {
     webApp!.requestFullscreen();
   }
