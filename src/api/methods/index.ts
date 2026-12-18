@@ -33,4 +33,5 @@ export {
   initPostQuantumMethods,
   preparePostQuantumRegistration,
   submitPostQuantumRegistration,
+  checkPqKeysRegistration,
 } from './postQuantumMethods';

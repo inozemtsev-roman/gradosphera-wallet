@@ -9,12 +9,14 @@ import { ANIMATED_STICKER_BIG_SIZE_PX } from '../../config';
 import { callApiWithThrow } from '../../api';
 import buildClassName from '../../util/buildClassName';
 import { copyTextToClipboard } from '../../util/clipboard';
+import { fetchStoredTonWallet } from '../../api/common/accounts';
 import { getInMemoryPassword } from '../../util/authApi/inMemoryPasswordStore';
 import useLang from '../../hooks/useLang';
 import useLastCallback from '../../hooks/useLastCallback';
 
 import { selectCanRegisterPostQuantumKeys } from '../../global/selectors';
 import { ANIMATED_STICKERS_PATHS } from '../ui/helpers/animatedAssets';
+import { MAINNET_GLOBAL_ID } from '../../api/chains/ton/postQuantum';
 
 import AnimatedIconWithPreview from '../ui/AnimatedIconWithPreview';
 import Button from '../ui/Button';
@@ -73,7 +75,7 @@ function PostQuantumModal({
   canRegisterPostQuantumKeys,
   registrationData,
 }: OwnProps & StateProps) {
-  const { showNotification } = getActions();
+  const { showNotification, setPqKeysRegistration } = getActions();
 
   const lang = useLang();
 
@@ -184,6 +186,27 @@ function PostQuantumModal({
       cancelled = true;
     };
   }, [isOpen, currentAccountId, prepareKeys, registrationData]);
+
+  // Persist registration state to account settings after successful submission
+  useEffect(() => {
+    if (currentStep !== PQ_STEPS.success) {
+      return;
+    }
+    if (!data.mlDsa44HashHex || !data.slhDsaHashHex) {
+      return;
+    }
+
+    void fetchStoredTonWallet(currentAccountId).then(({ address }) => {
+      setPqKeysRegistration({
+        wallet: address,
+        networkGlobalId: MAINNET_GLOBAL_ID,
+        mlHash: data.mlDsa44HashHex,
+        slhHash: data.slhDsaHashHex,
+      });
+    }).catch(() => {
+      // Silently fail — registration will be detected via activity sync
+    });
+  }, [currentStep, data.mlDsa44HashHex, data.slhDsaHashHex, currentAccountId, setPqKeysRegistration, data]);
 
   const handleConfirm = useLastCallback(async () => {
     setIsGenerating(true);

@@ -2,10 +2,13 @@ import { Cell, beginCell, Address } from '@ton/core';
 
 import { sha512_sync, mnemonicToMlDsa44Seed, mnemonicToSlhDsaSha2_192sSeed } from '@ton/crypto';
 
+import { callToncenterV3 } from './toncenter/other';
+import type { ApiNetwork } from '../../types/misc';
+
 // RSVK v2 opcodes (ASCII "RSVK") — per Tonnet/Tonnet-Browser specification
 const RSVK_V2_OPCODE = 0x5253564b;
 const FORMAT_VERSION = 2;
-const MAINNET_GLOBAL_ID = -239;
+export const MAINNET_GLOBAL_ID = -239;
 const ML_DSA_TAG = 1;
 const SLH_DSA_TAG = 2;
 
@@ -112,4 +115,40 @@ export function buildReserveKeysV2Cell(
   }
 
   return rootCell;
+}
+
+/**
+ * Check if PQ keys are registered on-chain by scanning recent transactions
+ * for the RSVK opcode (0x5253564b = "RSVK" in ASCII).
+ * Returns true if a matching outgoing message is found.
+ * Silently fails and returns false on API errors.
+ */
+export async function checkPqKeysOnChain(
+  network: ApiNetwork,
+  walletAddress: string,
+): Promise<boolean> {
+  const RSVK_OPCODE = '5253564b'; // 0x5253564b in hex string
+  try {
+    const { transactions } = await callToncenterV3<{
+      transactions: Array<{ in_msg?: { opcode?: string }; out_msgs?: Array<{ opcode?: string }> }>;
+    }>(network, '/transactions', {
+      account: walletAddress,
+      limit: 50,
+      sort: 'desc',
+    });
+
+    for (const tx of transactions) {
+      // Check outgoing messages for RSVK opcode
+      if (tx.out_msgs) {
+        for (const msg of tx.out_msgs) {
+          if (msg.opcode === RSVK_OPCODE) {
+            return true;
+          }
+        }
+      }
+    }
+  } catch {
+    // Silently fail — caller should treat as "not found"
+  }
+  return false;
 }

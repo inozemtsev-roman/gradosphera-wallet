@@ -477,6 +477,12 @@ export interface AccountSettings {
   /** Идентификатор палитры карточки; доступна холдерам CUSTOMIZATION_UNLOCK_TOKEN_SLUGS */
   cardTheme?: string;
   isAllowSuspiciousActions?: boolean;
+  reserveKeyRegistration?: {
+    wallet: string;
+    networkGlobalId: number;
+    mlHash: string;
+    slhHash: string;
+  };
 }
 
 export interface SavedAddress {
@@ -1087,6 +1093,12 @@ export interface ActionPayloads {
   setIsManualLockActive: { isActive?: boolean; shouldHideBiometrics?: boolean };
   setIsAutoConfirmEnabled: { isEnabled: boolean };
   setIsAllowSuspiciousActions: { isEnabled: boolean };
+  setPqKeysRegistration: {
+    wallet: string;
+    networkGlobalId: number;
+    mlHash: string;
+    slhHash: string;
+  };
   setInMemoryPassword: { password?: string; isFinalCall?: boolean; force?: boolean };
   openSettingsHardwareWallet: undefined;
   apiUpdateWalletVersions: ApiUpdateWalletVersions;

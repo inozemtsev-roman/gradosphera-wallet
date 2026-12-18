@@ -4,10 +4,12 @@ import chains from '../chains';
 import {
   derivePostQuantumKeyHashes,
   buildReserveKeysV2Cell,
+  checkPqKeysOnChain,
 } from '../chains/ton/postQuantum';
 import { fetchStoredAccount, fetchStoredTonWallet } from '../common/accounts';
 import { ApiTransactionError } from '../types';
 import { fetchMnemonic } from './wallet';
+import { parseAccountId } from '../../util/account';
 
 let onUpdate: OnApiUpdate;
 
@@ -126,4 +128,15 @@ export async function submitPostQuantumRegistration(
   }
 
   return { transactionHash: result.msgHashNormalized };
+}
+
+/**
+ * Check if PQ keys are registered on-chain for the given account.
+ * Wraps the blockchain check with account context.
+ */
+export async function checkPqKeysRegistration(accountId: string): Promise<{ hasRecord: boolean }> {
+  const { network } = parseAccountId(accountId);
+  const { address } = await fetchStoredTonWallet(accountId);
+  const hasRecord = await checkPqKeysOnChain(network, address);
+  return { hasRecord };
 }

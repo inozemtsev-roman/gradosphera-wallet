@@ -28,7 +28,7 @@ const TRANSACTION_TYPE_TITLES: Partial<Record<ApiTransactionType & keyof any, Tr
   dnsDelete: ['Domain Record Deleted', 'Deleting Domain Record', '$delete_domain_record_action'],
   dnsRenew: ['Domain Renewed', 'Renewing Domain', '$renew_domain_action'],
   liquidityDeposit: ['Liquidity Provided', 'Providing Liquidity', '$provide_liquidity_action'],
-  postQuantumRegistration: ['Post-Quantum Keys Registered', 'Registering Post-Quantum Keys', '$register_post_quantum_action'],
+  postQuantumRegistration: ['Post-Quantum Keys Registered', 'Registering Post-Quantum Keys', '$post_quantum_registration_action'],
   liquidityWithdraw: ['Liquidity Withdrawn', 'Withdrawing Liquidity', '$withdraw_liquidity_action'],
 };
 

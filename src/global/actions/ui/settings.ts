@@ -75,6 +75,19 @@ addActionHandler('setIsAllowSuspiciousActions', (global, actions, { isEnabled })
   });
 });
 
+addActionHandler('setPqKeysRegistration', (global, actions, { wallet, networkGlobalId, mlHash, slhHash }) => {
+  const accountId = global.currentAccountId!;
+
+  return updateAccountSettings(global, accountId, {
+    reserveKeyRegistration: {
+      wallet,
+      networkGlobalId,
+      mlHash,
+      slhHash,
+    },
+  });
+});
+
 addActionHandler('setInMemoryPassword', (global, actions, { password, isFinalCall, force }) => {
   // `global` is not loaded in the NBS until it's opened for the first time, so `isAutoConfirmEnabled` may be
   // incorrectly `undefined` when Auto Confirm is actually enabled. To mitigate that, we skip checking the setting
